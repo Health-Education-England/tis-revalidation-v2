@@ -2,9 +2,9 @@ import { Injectable } from "@angular/core";
 import { from, Observable } from "rxjs";
 import { catchError, tap } from "rxjs/operators";
 import {
-  ADMIN_ROLES,
-  APPROVER_ROLES,
-  BETA_ROLES
+  ADMIN_PERMISSIONS,
+  APPROVER_PERMISSIONS,
+  BETA_PERMISSIONS
 } from "src/environments/constants";
 import { environment } from "@environment";
 import { authWrapper } from "./auth-wrapper";
@@ -18,7 +18,7 @@ export class AuthService {
   public email = "";
   public fullName = "";
   public userNameClaimKey = "preferred_username";
-  public roles: string[] = [];
+  public permissions: string[] = [];
   public userDesignatedBodies: string[] = [];
   public inludesLondonDbcs = false;
   public isRevalAdmin = false;
@@ -33,15 +33,17 @@ export class AuthService {
           this.userName = cognitoIdToken?.payload[this.userNameClaimKey] as string;
           this.fullName = `${cognitoIdToken?.payload["given_name"] as string} ${cognitoIdToken?.payload["family_name"] as string}`;
           this.email = cognitoIdToken?.payload["email"] as string;
-          this.roles = cognitoIdToken?.payload["cognito:roles"] as string[]|| [];
-          this.isRevalAdmin = this.roles.some((role) =>
-            ADMIN_ROLES.includes(role)
+          this.permissions = cognitoIdToken?.payload["user_permissions"] as string[]|| [];
+          this.isRevalAdmin = this.permissions.some((permission) =>
+            ADMIN_PERMISSIONS.includes(permission)
           );
 
-          this.isRevalApprover = this.roles.some((role) =>
-            APPROVER_ROLES.includes(role)
+          this.isRevalApprover = this.permissions.some((permission) =>
+            APPROVER_PERMISSIONS.includes(permission)
           );
-          this.isRevalBeta = this.roles.some((role) => BETA_ROLES.includes(role));
+          this.isRevalBeta = this.permissions.some((permission) =>
+            BETA_PERMISSIONS.includes(permission)
+          );
 
           let dbcs: string[] = cognitoIdToken?.payload["cognito:groups"] as string[] || [];
           let londonDBCodes: string[] = environment.londonDBCs.map(

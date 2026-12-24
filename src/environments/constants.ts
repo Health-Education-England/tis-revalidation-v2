@@ -39,8 +39,10 @@ export const AWS_CONFIG: IAWSConfig = {
   userPoolWebClientId: ""
 };
 
-export const ADMIN_ROLES = ["RevalApprover", "RevalAdmin"];
+export const ACCESS_PERMISSION = "revalidation:see:dbc:trainees";
 
-export const APPROVER_ROLES = ["RevalApprover"];
+export const ADMIN_PERMISSIONS = ["revalidation:modify"];
 
-export const BETA_ROLES = ["RevalBeta"];
+export const APPROVER_PERMISSIONS = ["revalidation:submit"];
+
+export const BETA_PERMISSIONS = ["revalidation:beta"];

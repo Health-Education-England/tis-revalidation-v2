@@ -6,7 +6,7 @@ export interface IMenuItem {
   description?: string;
   env?: string[];
   beta?: boolean;
-  roles?: string[];
+  permissions?: string[];
 }
 
 export enum MenuType {

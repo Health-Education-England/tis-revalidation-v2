@@ -9,7 +9,7 @@ import {
 
 class AuthServiceStub {
   public isRevalBeta = false;
-  public roles: string[] = [];
+  public permissions: string[] = [];
 }
 describe("UtilitiesService", () => {
   let service: UtilitiesService;
@@ -61,7 +61,7 @@ describe("UtilitiesService", () => {
     expect(service.showNavigationLink(menuItem)).toBeTrue();
   });
 
-  it("should return false when link is in 'beta' but admin does not have 'RevalBeta' permissions", () => {
+  it("should return false when link is in 'beta' but admin does not have the beta permission", () => {
     const menuItem: IMenuItem = {
       type: MenuType.INTERNAL,
       route: "/connections",
@@ -72,7 +72,7 @@ describe("UtilitiesService", () => {
     expect(service.showNavigationLink(menuItem)).toBeFalse();
   });
 
-  it("should return true when link is in 'beta' and admin does have 'RevalBeta' permissions", () => {
+  it("should return true when link is in 'beta' and admin does have the beta permission", () => {
     const menuItem: IMenuItem = {
       type: MenuType.INTERNAL,
       route: "/connections",
@@ -83,36 +83,36 @@ describe("UtilitiesService", () => {
     expect(service.showNavigationLink(menuItem)).toBeTrue();
   });
 
-  it("should return false when link has roles and admin does not have a matching role", () => {
+  it("should return false when link has permissions and admin does not have a matching permission", () => {
     const menuItem: IMenuItem = {
       type: MenuType.EXTERNAL,
       route: "admin/reference",
       name: "Admin",
-      roles: ["Reference Site Admin"]
+      permissions: ["site:add:modify:entities"]
     };
-    authService.roles = ["Some Other Role"];
+    authService.permissions = ["some:other:permission"];
     expect(service.showNavigationLink(menuItem)).toBeFalse();
   });
 
-  it("should return true when link has roles and admin has a matching role", () => {
+  it("should return true when link has permissions and admin has a matching permission", () => {
     const menuItem: IMenuItem = {
       type: MenuType.EXTERNAL,
       route: "admin/reference",
       name: "Admin",
-      roles: ["Reference Site Admin"]
+      permissions: ["site:add:modify:entities"]
     };
-    authService.roles = ["Reference Site Admin"];
+    authService.permissions = ["site:add:modify:entities"];
     expect(service.showNavigationLink(menuItem)).toBeTrue();
   });
 
   describe("filterMenuItems", () => {
-    it("should remove top-level items the admin does not have a role for", () => {
+    it("should remove top-level items the admin does not have a permission for", () => {
       const items: IMenuItem[] = [
         {
           type: MenuType.EXTERNAL,
           route: "admin/reference",
           name: "Admin",
-          roles: ["Reference Site Admin"]
+          permissions: ["site:add:modify:entities"]
         },
         {
           type: MenuType.INTERNAL,
@@ -120,7 +120,7 @@ describe("UtilitiesService", () => {
           name: "Connections"
         }
       ];
-      authService.roles = [];
+      authService.permissions = [];
 
       const result = service.filterMenuItems(items);
 
@@ -139,7 +139,7 @@ describe("UtilitiesService", () => {
               type: MenuType.EXTERNAL,
               route: "admin/reference/college",
               name: "College",
-              roles: ["Reference Site Admin"]
+              permissions: ["site:add:modify:entities"]
             },
             {
               type: MenuType.EXTERNAL,
@@ -149,7 +149,7 @@ describe("UtilitiesService", () => {
           ]
         }
       ];
-      authService.roles = [];
+      authService.permissions = [];
 
       const result = service.filterMenuItems(items);
 

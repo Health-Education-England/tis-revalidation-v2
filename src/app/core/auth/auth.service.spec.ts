@@ -127,7 +127,7 @@ describe("AuthService", () => {
 
     await firstValueFrom(service.currentSession());
 
-    expect(service.permissions.length).toBe(0);
+    expect(service.permissions).toHaveSize(0);
   });
 
   it("should dbcs be empty when user cognito:groups is null", () => {

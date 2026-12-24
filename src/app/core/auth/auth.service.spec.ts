@@ -2,7 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { HttpClient, provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
 import { AuthService } from "./auth.service";
-import { EMPTY } from "rxjs";
+import { EMPTY, firstValueFrom } from "rxjs";
 import { authWrapper } from "./auth-wrapper";
 import { AuthSession } from "aws-amplify/auth";
 
@@ -15,7 +15,7 @@ describe("AuthService", () => {
   };
   const userNameClaimKey = "preferred_username";
   defaultPayload[userNameClaimKey] = "dummy@dummy.com";
-  defaultPayload["cognito:roles"] = ["role1", "role2"];
+  defaultPayload["user_permissions"] = ["permission1", "permission2"];
   defaultPayload["cognito:groups"] = ["1-DBC", "2-DBC"];
 
   beforeEach(() => {
@@ -31,30 +31,76 @@ describe("AuthService", () => {
     expect(service).toBeTruthy();
   });
 
-  it("should give the current user session when currentSession is called", () => {
+  it("should give the current user session when currentSession is called", async () => {
     spyOn(authWrapper, "fetchAuthSession").and.callFake(() =>
       Promise.resolve(createMockSession(defaultPayload))
     );
 
-    service.currentSession().subscribe((curresntSession) => {
-      expect(service.userName).toBe("dummy@dummy.com");
-      expect(service.fullName).toBe("Name FName");
-      expect(service.isRevalAdmin).toBeFalsy();
-      expect(service.inludesLondonDbcs).toBeFalsy();
-    });
+    await firstValueFrom(service.currentSession());
+
+    expect(service.userName).toBe("dummy@dummy.com");
+    expect(service.fullName).toBe("Name FName");
+    expect(service.isRevalAdmin).toBeFalsy();
+    expect(service.isRevalApprover).toBeFalsy();
+    expect(service.isRevalBeta).toBeFalsy();
+    expect(service.inludesLondonDbcs).toBeFalsy();
   });
 
-  it("should isRevalAdmin to be truthy when user has any of the admin role", () => {
+  it("should isRevalAdmin to be truthy when user has the modify permission", async () => {
     const payload: { [key: string]: any } = { ...defaultPayload };
-    payload["cognito:roles"] = ["role1", "role2", "RevalAdmin"];
+    payload["user_permissions"] = ["permission1", "revalidation:modify"];
 
     spyOn(authWrapper, 'fetchAuthSession').and.callFake(() =>
       Promise.resolve(createMockSession(payload))
     );
 
-    service.currentSession().subscribe((curresntSession) => {
-      expect(service.isRevalAdmin).toBeTruthy();
-    });
+    await firstValueFrom(service.currentSession());
+
+    expect(service.isRevalAdmin).toBeTruthy();
+    expect(service.isRevalApprover).toBeFalsy();
+  });
+
+  it("should isRevalApprover to be truthy when user has the submit permission", async () => {
+    const payload: { [key: string]: any } = { ...defaultPayload };
+    payload["user_permissions"] = ["revalidation:modify", "revalidation:submit"];
+
+    spyOn(authWrapper, 'fetchAuthSession').and.callFake(() =>
+      Promise.resolve(createMockSession(payload))
+    );
+
+    await firstValueFrom(service.currentSession());
+
+    expect(service.isRevalAdmin).toBeTruthy();
+    expect(service.isRevalApprover).toBeTruthy();
+  });
+
+  it("should isRevalBeta to be truthy when user has the beta permission", async () => {
+    const payload: { [key: string]: any } = { ...defaultPayload };
+    payload["user_permissions"] = ["revalidation:beta"];
+
+    spyOn(authWrapper, 'fetchAuthSession').and.callFake(() =>
+      Promise.resolve(createMockSession(payload))
+    );
+
+    await firstValueFrom(service.currentSession());
+
+    expect(service.isRevalBeta).toBeTruthy();
+    expect(service.isRevalAdmin).toBeFalsy();
+  });
+
+  it("should not grant admin access from role names alone", async () => {
+    const payload: { [key: string]: any } = { ...defaultPayload };
+    payload["cognito:roles"] = ["RevalAdmin", "RevalApprover", "RevalBeta"];
+
+    spyOn(authWrapper, 'fetchAuthSession').and.callFake(() =>
+      Promise.resolve(createMockSession(payload))
+    );
+
+    await firstValueFrom(service.currentSession());
+
+    expect(service.isRevalAdmin).toBeFalsy();
+    expect(service.isRevalApprover).toBeFalsy();
+    expect(service.isRevalBeta).toBeFalsy();
   });
 
   it("should include all london dbcs in userDesignatedBodies when user is assigned to any london dbc", () => {
@@ -71,17 +117,17 @@ describe("AuthService", () => {
     });
   });
 
-  it("should roles be empty when user cognito:roles is null", () => {
+  it("should permissions be empty when user_permissions is null", async () => {
     const payload: { [key: string]: any } = { ...defaultPayload };
-    payload["cognito:roles"] = null;
+    payload["user_permissions"] = null;
 
     spyOn(authWrapper, 'fetchAuthSession').and.callFake(() =>
       Promise.resolve(createMockSession(payload))
     );
 
-    service.currentSession().subscribe((curresntSession) => {
-      expect(service.roles.length).toBe(0);
-    });
+    await firstValueFrom(service.currentSession());
+
+    expect(service.permissions.length).toBe(0);
   });
 
   it("should dbcs be empty when user cognito:groups is null", () => {

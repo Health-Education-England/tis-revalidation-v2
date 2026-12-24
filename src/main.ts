@@ -3,6 +3,7 @@ import { platformBrowserDynamic } from "@angular/platform-browser-dynamic";
 import { Amplify } from "aws-amplify";
 import { AppModule } from "./app/app.module";
 import { environment } from "./environments/environment";
+import { ACCESS_PERMISSION } from "./environments/constants";
 
 import {
   fetchAuthSession,
@@ -43,9 +44,9 @@ Amplify.configure(AWS_CONFIG);
 fetchAuthSession()
   .then((cognitoUserSession: AuthSession) => {
     const cognitoIdToken = cognitoUserSession.tokens.idToken;
-    const roles = cognitoIdToken.payload["cognito:roles"] as string[]|| [];
+    const permissions = cognitoIdToken.payload["user_permissions"] as string[]|| [];
 
-    if (roles.includes("HEE Admin Revalidation")) {
+    if (permissions.includes(ACCESS_PERMISSION)) {
       platformBrowserDynamic()
         .bootstrapModule(AppModule)
         .catch((err) => console.error(err));

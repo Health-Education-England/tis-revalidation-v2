@@ -30,13 +30,15 @@ export class UtilitiesService {
   }
 
   showNavigationLink(item: IMenuItem): boolean {
-    const hasMatchingRole =
-      !item.roles ||
-      item.roles.length === 0 ||
-      item.roles.some((role) => this.authService.roles?.includes(role));
+    const hasMatchingPermission =
+      !item.permissions ||
+      item.permissions.length === 0 ||
+      item.permissions.some((permission) =>
+        this.authService.permissions?.includes(permission)
+      );
 
     return (
-      hasMatchingRole &&
+      hasMatchingPermission &&
       (!item.beta || (item.beta && this.authService.isRevalBeta)) &&
       (!item.env || item.env?.includes(environment.name))
     );
